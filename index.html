@@ -1,0 +1,2276 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#171047">
+<title>Волшебный город</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+ margin:0;color:#fff;font-family:Georgia,serif;
+ background:#100b35 url("город.jpg") center/cover fixed no-repeat;
+ overflow-x:hidden
+}
+.app{
+ position:relative;width:min(100%,650px);min-height:100vh;
+ margin:auto;padding:9px;text-align:center;background:#07152a55
+}
+.top{display:flex;justify-content:flex-end;gap:7px;min-height:44px}
+.round{
+ width:42px;height:42px;margin:0;padding:0;
+ border:2px solid #fff0a2;border-radius:50%;
+ background:linear-gradient(#efffff,#77ddea);
+ color:#33244f;font-size:19px;cursor:pointer
+}
+.title{
+ margin:4px 0;color:#fff4bd;
+ font:italic 700 clamp(34px,9vw,57px) "Palatino Linotype",Georgia,serif;
+ text-shadow:0 3px #713d83,0 0 8px #fff,0 0 22px #ff72d6
+}
+#levelName{margin:4px 0 9px;color:#dcffff;font-weight:bold}
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
+.hud-box{
+ min-width:0;padding:7px 4px;border:2px solid #ffe084;
+ border-radius:16px;background:linear-gradient(#293f78dd,#152853ee)
+}
+.hud-box small{display:block;color:#bffff8;font-size:11px;font-weight:bold}
+.hud-box b{display:block;color:#ffe97e;font-size:20px}
+.goal-box{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:3px}
+.goal-box small{grid-column:1/3}
+.target-icon{
+ display:none;width:34px;height:34px;
+ background:url("фишки.jpg") 0 0/300% 200% no-repeat
+}
+.frame{
+ position:relative;aspect-ratio:1/1.06;
+ background:url("фон.jpg") center/100% 100% no-repeat;
+ filter:drop-shadow(0 12px 14px #000c)
+}
+#board{
+ position:absolute;inset:10.5% 10.5% 11.5%;
+ display:grid;grid-template-columns:repeat(8,minmax(0,1fr));
+ grid-template-rows:repeat(8,minmax(0,1fr));
+ gap:2px;padding:4px;border-radius:8px;
+ background:#06445dcc;touch-action:none;overflow:hidden
+}
+.cell{
+ position:relative;width:100%;height:100%;min-width:0;min-height:0;
+ border:0;border-radius:6px;padding:0;background:#8effff14;
+ overflow:hidden;cursor:grab
+}
+.gem{
+ position:absolute;inset:1%;
+ background:url("фишки.jpg") 0 0/300% 200% no-repeat;
+ filter:drop-shadow(0 4px 3px #001)
+}
+.cell.has-special .gem{display:none}
+.selected{
+ z-index:8;outline:3px solid #ffe988;
+ box-shadow:inset 0 0 16px #fff4a0,0 0 15px #ffd85e
+}
+.invalid{animation:invalid .3s}
+@keyframes invalid{
+ 25%{transform:translateX(-7%)}
+ 55%{transform:translateX(7%)}
+ 80%{transform:translateX(-3%)}
+}
+.clear{animation:clear .46s forwards}
+@keyframes clear{
+ 38%{transform:scale(1.28);filter:brightness(2)}
+ to{opacity:0;transform:scale(.06) rotate(28deg)}
+}
+.falling{animation:fall .43s}
+@keyframes fall{
+ from{opacity:0;transform:translateY(-150%) scale(.7)}
+ 75%{transform:translateY(8%) scale(1.05)}
+}
+.special{
+ position:absolute;inset:7%;z-index:4;display:grid;place-items:center;
+ border-radius:50%;pointer-events:none;color:#fff;
+ font:bold clamp(18px,5vw,34px) Georgia,serif
+}
+.row .special{
+ border:3px solid #eaffff;
+ background:radial-gradient(circle,#fff,#39e9ec 35%,#1768bd 70%);
+ box-shadow:0 0 18px #4ffff4
+}
+.row .special::after{content:"↔"}
+.column .special{
+ border:3px solid #ffeaff;
+ background:radial-gradient(circle,#fff,#ff67df 35%,#6332a5 70%);
+ box-shadow:0 0 18px #ff62dd
+}
+.column .special::after{content:"↕"}
+.bomb .special{
+ border:3px solid #fff0a0;
+ background:radial-gradient(circle,#fff,#ffdd45 22%,#ff5e9c 48%,#51236f 75%);
+ box-shadow:0 0 20px #ffd94b
+}
+.bomb .special::after{content:"✹"}
+.rainbow .special{
+ border:4px solid #fff;
+ background:conic-gradient(#ff5989,#ffe85c,#55f7ad,#4fd5ff,#bd68ff,#ff5989);
+ box-shadow:0 0 22px #fff;animation:spin 2s linear infinite
+}
+.rainbow .special::after{content:"✦"}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ice-one::after,.ice-two::after{
+ content:"";position:absolute;inset:0;z-index:6;
+ pointer-events:none;border-radius:6px
+}
+.ice-one::after{
+ border:2px solid #dfffff;
+ background:
+ linear-gradient(135deg,#fff8 0 8%,transparent 9% 45%,#bfffff77 46% 51%,transparent 52%),
+ radial-gradient(circle at 72% 22%,#fff9,transparent 24%);
+ box-shadow:inset 0 0 9px #fff,0 0 7px #69efff
+}
+.ice-two::after{
+ border:3px solid #efffff;
+ background:
+ linear-gradient(45deg,transparent 42%,#fff9 43% 48%,transparent 49%),
+ linear-gradient(135deg,#dfffffaa,#72dfff88);
+ box-shadow:inset 0 0 14px #fff,0 0 10px #7eefff
+}
+.breaking::after{animation:iceBreak .46s forwards}
+@keyframes iceBreak{
+ 40%{filter:brightness(2);transform:scale(1.08)}
+ to{opacity:0;transform:scale(1.4) rotate(10deg)}
+}
+.magic-wave::before{
+ content:"";position:absolute;inset:-25%;z-index:9;pointer-events:none;
+ border:4px solid #fff5a2;border-radius:50%;
+ box-shadow:0 0 18px #fff,0 0 32px #62fff1;
+ animation:wave .55s forwards
+}
+@keyframes wave{
+ from{opacity:1;transform:scale(.15)}
+ to{opacity:0;transform:scale(1.6)}
+}
+.action{
+ margin:8px 3px;padding:11px 16px;
+ border:2px solid #fff0a2;border-radius:14px;
+ background:linear-gradient(#fff5ae,#ed963c);
+ color:#422651;font-weight:bold;cursor:pointer;
+ box-shadow:inset 0 2px #fff,0 4px 0 #793e36
+}
+.message{min-height:25px;font-weight:bold;text-shadow:0 0 8px #4ffff5}
+.overlay{
+ position:fixed;inset:0;z-index:600;display:grid;place-items:center;
+ padding:18px;background:#05031cbb;backdrop-filter:blur(7px)
+}
+.card{
+ width:min(410px,100%);max-height:92vh;overflow:auto;padding:24px;
+ text-align:center;border:3px solid #ffe184;border-radius:26px;
+ background:linear-gradient(145deg,#5c3991,#164e70);
+ box-shadow:0 0 0 5px #704579,0 0 38px #74fff0
+}
+.card h2{margin:5px;color:#fff2a7;font-size:30px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.actions .action{flex:1;min-width:115px}
+.goal-list{display:grid;gap:8px;margin:15px 0;text-align:left}
+.goal-line{
+ display:flex;align-items:center;gap:8px;padding:9px;
+ border:1px solid #ffe39a;border-radius:13px;background:#172a55cc
+}
+.achievement-unlocked{
+ border-color:#ffe66f;
+ background:linear-gradient(90deg,#314c83cc,#7b4b8dcc);
+ box-shadow:0 0 12px #ffe66f66;
+}
+
+.achievement-locked{
+ opacity:.55;
+ filter:grayscale(.6);
+}
+
+.achievement-title{
+ color:#fff2a7;
+ font-size:17px;
+ font-weight:bold;
+}
+
+.achievement-text{
+ margin-top:4px;
+ color:#dfffff;
+ font-size:13px;
+}
+
+.goal-symbol{
+ width:38px;height:38px;display:grid;place-items:center;
+ flex:none;border-radius:50%;background:#dfffff22;font-size:22px
+}
+.map{
+ position:fixed;inset:0;z-index:100;
+ display:grid;place-items:center;overflow:hidden;background:#090522
+}
+.map-canvas{
+ position:relative;
+ width:min(100vw,177.78vh);
+ aspect-ratio:16/9;
+ background:url("карта.jpg") center/100% 100% no-repeat
+}
+.map-title{
+ position:absolute;left:0;right:0;top:2%;z-index:30;
+ text-align:center;color:#fff4bd;
+ font:italic 700 clamp(28px,5vw,52px) "Palatino Linotype",Georgia,serif;
+ text-shadow:0 3px #713d83,0 0 9px #fff,0 0 22px #ff72d6;
+ pointer-events:none
+}
+.map-toolbar{
+ position:absolute;left:2%;right:2%;top:11%;z-index:30;
+ display:grid;grid-template-columns:repeat(6,1fr);gap:5px
+}
+.map-tool{
+ min-width:0;margin:0;padding:8px 4px;
+ border:2px solid #ffe49a;border-radius:13px;
+ background:#172952e8;color:#fff3b0;
+ font:700 clamp(8px,1.2vw,12px) Georgia,serif;
+ box-shadow:0 3px 0 #613b61;cursor:pointer
+}
+.marker{position:absolute;z-index:20}
+.node{
+ position:absolute;left:0;top:0;width:62px;height:62px;
+ margin:0;padding:0;border-radius:50%;
+ transform:translate(-50%,-50%);font-size:21px;cursor:pointer
+}
+.node.done{
+ border:5px double #fff2a8;
+ background:radial-gradient(circle,#fff5a2,#ffc83d 42%,#81385e);
+ box-shadow:inset 0 0 12px #fff,0 0 22px #ffdc60
+}
+.node.current{
+ border:5px double #eaffff;
+ background:radial-gradient(circle,#fff,#63f5ec 36%,#2452a0);
+ box-shadow:inset 0 0 13px #fff,0 0 29px #62fff1;
+ animation:mapPulse 1.1s infinite alternate
+}
+.node.locked{
+ background:#34303f;color:#aaa;border:3px solid #777;
+ cursor:pointer
+}
+@keyframes mapPulse{
+ to{transform:translate(-50%,-50%) scale(1.12)}
+}
+.level-label{
+ position:absolute;left:31px;top:-15px;min-width:78px;
+ padding:4px 7px;border:2px solid #ffe6a1;border-radius:13px;
+ background:linear-gradient(#fff7d2,#d99d62);
+ color:#57324f;font:italic 700 11px Georgia,serif;
+ white-space:nowrap;box-shadow:0 4px 0 #713f57;
+ pointer-events:none
+}
+.city-screen{
+ position:fixed;inset:0;z-index:150;overflow:hidden;
+ background-position:center;background-size:cover;background-repeat:no-repeat
+}
+.city-screen::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(#07051d22,#07051d11 55%,#07051daa)
+}
+.city-title{
+ position:absolute;left:0;right:0;top:14px;z-index:6;
+ text-align:center;color:#fff4bd;
+ font:italic 700 clamp(29px,8vw,49px)
+ "Palatino Linotype",Georgia,serif;
+ text-shadow:0 3px #713d83,0 0 10px #fff,0 0 24px #ff72d6
+}
+.city-stars{
+ position:absolute;left:14px;top:76px;z-index:7;
+ padding:9px 14px;border:2px solid #ffe899;border-radius:20px;
+ background:#182653e8;color:#fff2a3;font-size:19px;font-weight:bold
+}
+.city-progress{
+ position:absolute;
+ left:14px;
+ top:130px;
+ z-index:7;
+ width:min(270px,calc(100% - 28px));
+ padding:8px 12px;
+ border:2px solid #ffe899;
+ border-radius:16px;
+ background:#182653e8;
+ color:#fff2a3;
+ font-size:14px;
+ font-weight:bold;
+ text-align:left;
+}
+
+.city-progress-line{
+ height:13px;
+ margin-top:6px;
+ overflow:hidden;
+ border:1px solid #fff2a3;
+ border-radius:10px;
+ background:#241d48;
+}
+
+.city-progress-fill{
+ height:100%;
+ border-radius:10px;
+ background:linear-gradient(90deg,#49e8d0,#fff078,#ff8bdc);
+ box-shadow:0 0 10px #75fff0;
+ transition:width .8s ease;
+}
+
+.city-back{position:absolute;right:14px;top:75px;z-index:7;margin:0}
+.restore-point{
+ position:absolute;z-index:8;width:64px;height:64px;
+ margin:0;padding:0;border:3px solid #fff0a0;border-radius:50%;
+ transform:translate(-50%,-50%);color:#fff4a5;
+ background:radial-gradient(circle,#fff 0 7%,#ffd856 26%,#b75775 68%,#4e285e);
+ box-shadow:0 0 0 6px #fff3a533,0 0 24px #ffe16f;
+ animation:restorePoint 1s infinite alternate;cursor:pointer
+}
+.restore-point::before{content:"✦";display:block;font-size:24px}
+.restore-point span{display:block;font:bold 10px Georgia,serif}
+.restore-point.done{
+ border-color:#a8ffd0;
+ background:radial-gradient(circle,#effff6,#49d99a,#176b72);
+ animation:none
+}
+.restore-point.done::before{content:"✓"}
+.restore-point.locked{opacity:.55;filter:grayscale(.7);animation:none}
+@keyframes restorePoint{
+ to{transform:translate(-50%,-50%) scale(1.1);filter:brightness(1.2)}
+}
+.restore-dialog{
+ position:fixed;inset:0;z-index:650;display:grid;place-items:center;
+ padding:18px;background:#05031cbb;backdrop-filter:blur(6px)
+}
+.city-particle{
+ position:absolute;
+ z-index:5;
+ width:6px;
+ height:6px;
+ border-radius:50%;
+ pointer-events:none;
+ background:#fff6a0;
+ box-shadow:
+  0 0 6px #fff,
+  0 0 14px #67fff0,
+  0 0 24px #ff8bdf;
+ animation:cityParticleMove linear infinite;
+}
+
+@keyframes cityParticleMove{
+ 0%{
+  opacity:0;
+  transform:translate(0,25px) scale(.5);
+ }
+ 20%{
+  opacity:1;
+ }
+ 80%{
+  opacity:.9;
+ }
+ 100%{
+  opacity:0;
+  transform:translate(25px,-90px) scale(1.3);
+ }
+}
+
+.restore-flash{
+ position:fixed;inset:0;z-index:400;pointer-events:none;
+ background:radial-gradient(circle,#fff,#ffe777cc 20%,transparent 68%);
+ animation:restoreFlash 1.15s forwards
+}
+@keyframes restoreFlash{
+ from{opacity:0}35%{opacity:1}to{opacity:0}
+}
+.final-celebration{
+ position:fixed;
+ inset:0;
+ z-index:500;
+ display:grid;
+ place-items:center;
+ padding:20px;
+ background:#05031cbb;
+ backdrop-filter:blur(7px);
+}
+
+.final-card{
+ position:relative;
+ width:min(430px,100%);
+ padding:30px 20px;
+ text-align:center;
+ border:4px solid #ffe58a;
+ border-radius:28px;
+ background:linear-gradient(145deg,#813c9d,#176d83);
+ box-shadow:
+  0 0 0 6px #704579,
+  0 0 45px #74fff0;
+ animation:finalCardAppear .9s ease-out;
+}
+
+.final-card::before{
+ content:"✨ ✦ ✨ ✦ ✨";
+ display:block;
+ color:#fff5a2;
+ font-size:25px;
+ letter-spacing:8px;
+ animation:finalStars 1.2s infinite alternate;
+}
+
+.final-card h2{
+ margin:14px 0 10px;
+ color:#fff2a7;
+ font-size:30px;
+}
+
+.final-card p{
+ font-size:18px;
+ line-height:1.5;
+}
+
+.final-reward{
+ margin:18px 0;
+ padding:12px;
+ border:2px solid #ffe58a;
+ border-radius:16px;
+ background:#172952aa;
+ color:#fff3a9;
+ font-weight:bold;
+}
+
+@keyframes finalCardAppear{
+ from{opacity:0;transform:scale(.6) rotate(-4deg)}
+ to{opacity:1;transform:scale(1) rotate(0)}
+}
+
+@keyframes finalStars{
+ to{transform:scale(1.18);filter:brightness(1.5)}
+}
+
+.restore-success{
+ position:fixed;
+ inset:0;
+ z-index:450;
+ display:grid;
+ place-items:center;
+ padding:20px;
+ pointer-events:none;
+ animation:successAppear 5.5s forwards;
+}
+
+.restore-success-card{
+ width:min(390px,100%);
+ padding:28px 20px;
+ border:3px solid #ffe58a;
+ border-radius:26px;
+ text-align:center;
+ background:linear-gradient(145deg,#74449c,#17627b);
+ box-shadow:0 0 0 5px #704579,0 0 40px #74fff0;
+}
+
+.restore-success-icon{
+ font-size:58px;
+ animation:successStar 1.2s infinite alternate;
+}
+
+.restore-success h2{
+ margin:8px 0;
+ color:#fff2a7;
+ font-size:28px;
+}
+
+.restore-success p{
+ margin:8px 0;
+ color:#fff;
+ font-size:17px;
+}
+
+@keyframes successAppear{
+ 0%{opacity:0;transform:scale(.7)}
+ 15%,90%{opacity:1;transform:scale(1)}
+ 100%{opacity:0;transform:scale(1.08)}
+}
+
+@keyframes successStar{
+ to{transform:scale(1.2) rotate(12deg)}
+}
+
+.test-panel{
+ position:fixed;right:7px;bottom:7px;z-index:9999;
+ display:none;flex-wrap:wrap;gap:4px;max-width:350px;
+ padding:6px;border:2px solid #73fff0;border-radius:12px;
+ background:#09152dee
+}
+.test-panel.show{display:flex}
+.test-panel .action{margin:0;padding:7px;font-size:12px}
+
+.main-menu{
+ position:fixed;
+ inset:0;
+ z-index:500;
+ display:grid;
+ place-items:center;
+ overflow:hidden;
+ background:#090522;
+}
+
+.main-menu-content{
+ position:relative;
+ width:min(100vw,calc(100vh * 1376 / 768));
+ aspect-ratio:1376 / 768;
+ background:url("меню.jpg") center/100% 100% no-repeat;
+}
+
+.menu-hotspot{
+ position:absolute;
+ z-index:10;
+ margin:0;
+ padding:0;
+ border:0;
+ border-radius:14px;
+ background:transparent;
+ color:transparent;
+ box-shadow:none;
+ cursor:pointer;
+}
+
+.menu-hotspot:hover{
+ background:#fff3a512;
+ box-shadow:0 0 22px #ffe67a66;
+}
+
+.menu-main{
+ left:36%;
+ top:31%;
+ width:28%;
+ height:8%;
+}
+
+.menu-map{
+ left:36%;
+ top:40%;
+ width:28%;
+ height:8%;
+}
+
+.menu-city{
+ left:32%;
+ top:49%;
+ width:36%;
+ height:8%;
+}
+
+.menu-chest{
+ left:29%;
+ top:59%;
+ width:20%;
+ height:8%;
+}
+
+.menu-bag{
+ left:51%;
+ top:59%;
+ width:20%;
+ height:8%;
+}
+
+.menu-shop{
+ left:29%;
+ top:69%;
+ width:20%;
+ height:8%;
+}
+
+.menu-daily{
+ left:51%;
+ top:69%;
+ width:20%;
+ height:8%;
+}
+
+.menu-sound{
+ left:20%;
+ top:84%;
+ width:60%;
+ height:12%;
+ z-index:50;
+}
+
+.boosters{display:flex;justify-content:center;gap:5px;margin:7px 0}
+.boosters .action{min-width:72px;padding:9px 11px}
+.boosters .active-tool{
+ outline:3px solid #75fff2;box-shadow:0 0 18px #64fff0
+}
+@media(max-width:700px){
+ .node{width:50px;height:50px;font-size:17px}
+ .level-label{left:25px;min-width:62px;font-size:9px}
+ .map-toolbar{gap:3px}
+ .restore-point{width:54px;height:54px}
+}
+.audio-float{
+ position:fixed;right:12px;bottom:12px;z-index:1000;
+ width:48px;height:48px;border:2px solid #ffe58a;
+ border-radius:50%;background:#172952ee;font-size:23px;
+ cursor:pointer;box-shadow:0 0 15px #74fff0
+}
+.sound-row{margin:14px 0;text-align:left}
+.sound-row label{display:block;margin-bottom:5px;color:#fff2a7}
+.sound-row input{width:100%}
+.settings-name{
+ width:100%;padding:10px;border:2px solid #ffe58a;
+ border-radius:10px;background:#172952;color:#fff
+}
+</style>
+</head>
+<body>
+<main class="app">
+ <div class="top">
+  <button class="round" id="mapNow">🗺</button>
+  <button class="round" id="soundToggle">🔊</button>
+  <button class="round" id="testToggle">⚙</button>
+ </div>
+ <h1 class="title">Волшебный город</h1>
+ <p id="levelName"></p>
+ <section class="hud">
+  <div class="hud-box"><small>ОЧКИ</small><b id="score">0</b></div>
+  <div class="hud-box"><small>ХОДЫ</small><b id="moves">25</b></div>
+  <div class="hud-box goal-box">
+   <small>ЦЕЛЬ</small><span id="targetIcon" class="target-icon"></span>
+   <b id="target">1200</b>
+  </div>
+ </section>
+ <div class="frame"><div id="board"></div></div>
+ <div class="boosters">
+  <button class="action" id="useHammer">🔨 <b id="hammerCount">0</b></button>
+  <button class="action" id="useBomb">✹ <b id="bombCount">0</b></button>
+  <button class="action" id="useRainbow">🌈 <b id="rainbowCount">0</b></button>
+ </div>
+ <div class="message" id="message"></div>
+ <button class="action" id="restart">↻ Заново</button>
+ <button class="action" id="hint">✧ Подсказка</button>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const B=$("#board"),S=$("#score"),M=$("#moves"),T=$("#target");
+const Q=$("#message"),LN=$("#levelName"),TI=$("#targetIcon");
+
+const LEVELS=[
+ {
+  type:"score",goal:1200,moves:25,ice:0,
+  name:"Пробуждение моста",
+  story:"Город ещё не потерян. Начнём с моста — он соединяет первые острова.",
+  restore:"Магический мост начинает светиться рунами."
+ },
+ {
+  type:"collect",piece:1,goal:15,moves:24,ice:0,
+  name:"Золотые луны",
+  story:"Лунные осколки могут зажечь старые фонари.",
+  restore:"На мосту появляются первые волшебные фонари."
+ },
+ {
+  type:"collect",piece:2,goal:12,moves:23,ice:0,
+  name:"Сад грёз",
+  story:"Под камнями ещё спят семена. Разбуди их магией.",
+  restore:"Оживает первый волшебный сад."
+ },
+ {
+  type:"ice",goal:0,moves:22,ice:8,
+  name:"Ледяная тропа",
+  story:"Лёд удерживает остатки древнего заклинания.",
+  restore:"Каменная дорога очищается от льда."
+ },
+ {
+  type:"collectIce",piece:3,goal:10,moves:22,ice:10,
+  name:"Кристаллы подо льдом",
+  story:"Подо льдом спрятаны кристаллы памяти города.",
+  restore:"На островах загораются магические кристаллы."
+ },
+ {
+  type:"collect",piece:4,goal:12,moves:21,ice:0,
+  name:"Руны хранителей",
+  story:"Руны откроют путь к башне хранителей.",
+  restore:"Включается древняя башня."
+ },
+ {
+  type:"scoreIce",goal:2400,moves:21,ice:6,
+  name:"Сад звёзд",
+  story:"Небо снова отвечает городу. Осталось вернуть звёздные сады.",
+  restore:"Сад превращается в сияющую площадь."
+ },
+ {
+  type:"collectIce",piece:0,goal:18,moves:20,ice:8,
+  name:"Остров надежды",
+  story:"Этот остров может снова подняться над облаками.",
+  restore:"Восстанавливаются мосты между островами."
+ },
+ {
+  type:"collectIce",piece:5,goal:14,moves:20,ice:10,
+  name:"Эликсиры жизни",
+  story:"Последний эликсир нужен самому сердцу города.",
+  restore:"Оживают кристальные водопады."
+ },
+ {
+  type:"scoreIce",goal:3000,moves:19,ice:12,
+  name:"Звёздный портал",
+  story:"Это последний шаг. Открой портал — и город снова засияет.",
+  restore:"Волшебный город полностью восстановлен!"
+ }
+];
+
+const CITY=[
+ ["город_разрушенный.jpg","Разрушенный город",50,50],
+ ["город_мост.jpg","Магический мост",47,57],
+ ["город_фонари.jpg","Волшебные фонари",27,69],
+ ["город_сад.jpg","Сад грёз",78,28],
+ ["город_дом.jpg","Первый дом",20,48],
+ ["город_дом2.jpg","Дом хранителей",75,65],
+ ["город_сад.jpg","Сад звёзд",62,40],
+ ["город_остров1.jpg","Остров надежды",38,32],
+ ["город_водопад.jpg","Кристальный водопад",57,73],
+ ["город_остров2.jpg","Небесные острова",52,23],
+ ["город_финал.jpg","Звёздный портал",84,17]
+];
+const CITY_STORIES={
+ 1:"Древний мост снова засиял рунами и соединил острова города.",
+ 2:"Волшебные фонари загорелись и разогнали туман над улицами.",
+ 3:"Сад грёз проснулся. Его цветы хранят добрые сны жителей.",
+ 4:"Первый дом снова открыл двери для тех, кто возвращается в город.",
+ 5:"Дом хранителей пробудился и начал охранять древние тайны.",
+ 6:"Сад звёзд засиял в ночном небе и указал путь к порталу.",
+ 7:"Остров надежды поднялся над облаками и вернулся на своё место.",
+ 8:"Кристальный водопад наполнил город чистой магической водой.",
+ 9:"Небесные острова снова соединились воздушными мостами.",
+ 10:"Звёздный портал открыт. Волшебный город полностью восстановлен!"
+};
+
+const STORY_HELPER={
+ 1:"Город ещё не потерян. Начнём с моста — он соединяет первые острова.",
+ 2:"Лунные осколки могут зажечь старые фонари.",
+ 3:"Под камнями ещё спят семена. Разбуди их магией.",
+ 4:"Лёд удерживает остатки древнего заклинания.",
+ 5:"Подо льдом спрятаны кристаллы памяти города.",
+ 6:"Руны откроют путь к башне хранителей.",
+ 7:"Небо снова отвечает городу.",
+ 8:"Этот остров может снова подняться над облаками.",
+ 9:"Последний эликсир нужен самому сердцу города.",
+ 10:"Открой Звёздный портал — и город снова засияет."
+};
+
+const AUDIO={
+ swap:new Audio("swap.mp3"),
+ match:new Audio("match.mp3"),
+ bad:new Audio("bad.mp3"),
+ restore:new Audio("restore.mp3"),
+ achievement:new Audio("achievement.mp3"),
+ win:new Audio("win.mp3")
+};
+
+Object.values(AUDIO).forEach(a=>a.volume=.35);
+
+let board=[],ice=[],score=0,moves=25,level=1,collected=0;
+let selected=null,drag=null,busy=false,ended=false,activeTool=null;
+
+let soundOn=localStorage.getItem("magicSound")!=="off";
+let musicOn=localStorage.getItem("musicOn")!=="off";
+let musicMuted=false;
+
+let musicVolume=Number(
+ localStorage.getItem("musicVolume")||".08"
+);
+
+let effectsVolume=Number(
+ localStorage.getItem("effectsVolume")||".35"
+);
+
+const MUSIC=new Audio("music.mp3");
+MUSIC.loop=true;
+MUSIC.volume=musicVolume;
+
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const rand=()=>Math.floor(Math.random()*6);
+const normal=type=>({type,special:null});
+const iceLeft=()=>ice.filter(Boolean).length;
+
+function play(name){
+ if(!soundOn)return;
+
+ const audio=AUDIO[name];
+ if(!audio)return;
+
+ audio.volume=effectsVolume;
+ audio.currentTime=0;
+ audio.play().catch(()=>{});
+}
+
+function startMusic(){
+ if(!soundOn||!musicOn)return;
+
+ MUSIC.volume=musicVolume;
+ MUSIC.play().catch(()=>{});
+}
+
+document.addEventListener("pointerdown",()=>{
+ if(soundOn&&musicOn){
+  startMusic();
+ }
+});
+
+function same(a,b){
+ return a&&b&&a.type===b.type;
+}
+
+function swap(a,b){
+ [board[a],board[b]]=[board[b],board[a]];
+}
+
+function adjacent(a,b){
+ return Math.abs(Math.floor(a/8)-Math.floor(b/8))
+  +Math.abs(a%8-b%8)===1;
+}
+
+function groups(){
+ const result=[];
+
+ for(let row=0;row<8;row++){
+  let start=0;
+
+  for(let column=1;column<=8;column++){
+   if(column<8&&same(
+    board[row*8+column],
+    board[row*8+start]
+   ))continue;
+
+   if(column-start>=3){
+    result.push(Array.from(
+     {length:column-start},
+     (_,i)=>row*8+start+i
+    ));
+   }
+
+   start=column;
+  }
+ }
+
+ for(let column=0;column<8;column++){
+  let start=0;
+
+  for(let row=1;row<=8;row++){
+   if(row<8&&same(
+    board[row*8+column],
+    board[start*8+column]
+   ))continue;
+
+   if(row-start>=3){
+    result.push(Array.from(
+     {length:row-start},
+     (_,i)=>(start+i)*8+column
+    ));
+   }
+
+   start=row;
+  }
+ }
+
+ return result;
+}
+
+function possible(){
+ for(let first=0;first<64;first++){
+  for(const shift of[1,8]){
+   const second=first+shift;
+
+   if(second>=64||!adjacent(first,second))continue;
+   if(board[first]?.special||board[second]?.special){
+    return[first,second];
+   }
+
+   swap(first,second);
+   const valid=groups().length>0;
+   swap(first,second);
+
+   if(valid)return[first,second];
+  }
+ }
+
+ return null;
+}
+function createBoard(){
+ board=[];
+
+ for(let row=0;row<8;row++){
+  for(let column=0;column<8;column++){
+   board.push(
+    normal(rand())
+   );
+  }
+ }
+
+ selected=null;
+ drag=null;
+}
+
+function createIce(amount){
+ ice=Array(64).fill(0);
+ const positions=Array.from({length:64},(_,i)=>i);
+
+ for(let i=positions.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [positions[i],positions[j]]=[positions[j],positions[i]];
+ }
+
+ positions.slice(0,amount).forEach((position,index)=>{
+  ice[position]=level>=7&&index%3===0?2:1;
+ });
+}
+
+function render(falling=[]){
+ B.innerHTML="";
+
+ board.forEach((piece,index)=>{
+  const cell=document.createElement("button");
+  const special=piece?.special||"";
+  const iceClass=ice[index]===2
+   ?" ice-two"
+   :ice[index]===1?" ice-one":"";
+
+  cell.className="cell"
+   +(selected===index?" selected":"")
+   +(falling.includes(index)?" falling":"")
+   +(special?` has-special ${special}`:"")
+   +iceClass;
+
+  cell.innerHTML=`
+   <i class="gem" style="background-position:
+    ${piece.type%3*50}% ${piece.type>2?100:0}%"></i>
+   ${special?'<i class="special"></i>':""}`;
+
+  cell.onpointerdown=event=>{
+   if(busy||ended||activeTool)return;
+   event.preventDefault();
+   drag={index,x:event.clientX,y:event.clientY};
+  };
+
+  B.append(cell);
+ });
+
+ S.textContent=score;
+ M.textContent=moves;
+}
+
+function updateGoal(){
+ const task=LEVELS[level-1];
+ const frozen=iceLeft();
+
+ TI.style.display="none";
+
+ if(task.type==="score"){
+  T.textContent=`${score}/${task.goal}`;
+  Q.textContent=`Очки: ${score} из ${task.goal}`;
+ }else if(task.type==="collect"){
+  TI.style.display="block";
+  TI.style.backgroundPosition=
+   `${task.piece%3*50}% ${task.piece>2?100:0}%`;
+  T.textContent=`${collected}/${task.goal}`;
+  Q.textContent=`Артефакты: ${collected} из ${task.goal}`;
+ }else if(task.type==="ice"){
+  T.textContent=`❄ ${frozen}`;
+  Q.textContent=frozen
+   ?`Убери весь лёд · осталось: ${frozen}`
+   :"✓ Весь лёд убран";
+ }else if(task.type==="scoreIce"){
+  T.textContent=`${score}/${task.goal} · ❄${frozen}`;
+  Q.textContent=`Очки: ${score}/${task.goal} · лёд: ${frozen}`;
+ }else{
+  TI.style.display="block";
+  TI.style.backgroundPosition=
+   `${task.piece%3*50}% ${task.piece>2?100:0}%`;
+  T.textContent=`${collected}/${task.goal} · ❄${frozen}`;
+  Q.textContent=`Артефакты: ${collected}/${task.goal} · лёд: ${frozen}`;
+ }
+}
+
+function updateBoosters(){
+ const state=getState();
+
+ $("#hammerCount").textContent=state.inventory.hammer;
+ $("#bombCount").textContent=state.inventory.bomb;
+ $("#rainbowCount").textContent=state.inventory.rainbow;
+
+ ["hammer","bomb","rainbow"].forEach(type=>{
+  const name=type[0].toUpperCase()+type.slice(1);
+  $(`#use${name}`)?.classList.toggle(
+   "active-tool",
+   activeTool===type
+  );
+ });
+}
+
+function start(){
+ const task=LEVELS[level-1];
+
+ document.querySelectorAll(
+  "#mainMenu,#map,#mission,#result,#city,#restoreDialog"
+ ).forEach(element=>element.remove());
+
+ createBoard();
+ createIce(task.ice||0);
+
+ score=0;
+ moves=task.moves;
+ collected=0;
+ selected=null;
+ drag=null;
+ busy=false;
+ ended=false;
+ activeTool=null;
+
+ LN.textContent=`Уровень ${level} · ${task.name}`;
+
+ updateGoal();
+ render();
+ updateBoosters();
+}
+function createSpecial(found,preferred){
+ const count=new Map();
+ found.forEach(g=>g.forEach(i=>count.set(i,(count.get(i)||0)+1)));
+ const cross=[...count].find(([,n])=>n>1);
+ if(cross)return{index:cross[0],special:"bomb"};
+
+ const longest=[...found].sort((a,b)=>b.length-a.length)[0];
+ if(longest?.length>=5)return{
+  index:longest.includes(preferred)?preferred:longest[2],
+  special:"rainbow"
+ };
+ if(longest?.length===4)return{
+  index:longest.includes(preferred)?preferred:longest[1],
+  special:(longest[0]/8|0)===(longest[1]/8|0)?"row":"column"
+ };
+ return null;
+}
+
+function expand(cells){
+ const result=new Set(cells),queue=[...cells];
+
+ while(queue.length){
+  const i=queue.shift(),piece=board[i];
+  if(!piece?.special)continue;
+
+  const add=n=>{
+   if(n>=0&&n<64&&!result.has(n)){
+    result.add(n);queue.push(n);
+   }
+  };
+
+  if(piece.special==="row")
+   for(let c=0;c<8;c++)add((i/8|0)*8+c);
+
+  if(piece.special==="column")
+   for(let r=0;r<8;r++)add(r*8+i%8);
+
+  if(piece.special==="bomb"){
+   const row=i/8|0,column=i%8;
+   for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+    const r=row+dr,c=column+dc;
+    if(r>=0&&r<8&&c>=0&&c<8)add(r*8+c);
+   }
+  }
+ }
+ return[...result];
+}
+
+function specialSwap(a,b){
+ const first=board[a],second=board[b];
+
+ if(first?.special==="rainbow"&&second?.special==="rainbow")
+  return Array.from({length:64},(_,i)=>i);
+
+ if(first?.special==="rainbow"||second?.special==="rainbow"){
+  const rainbow=first.special==="rainbow"?a:b;
+  const type=rainbow===a?second.type:first.type;
+  return[...new Set([rainbow,...board.map((p,i)=>p?.type===type?i:-1)
+   .filter(i=>i>=0)])];
+ }
+
+ const cells=[];
+ if(first?.special)cells.push(a);
+ if(second?.special)cells.push(b);
+ return cells.length?expand(cells):null;
+}
+
+function fillBoard(){
+ const falling=[];
+
+ for(let column=0;column<8;column++){
+  const values=[];
+
+  for(let row=7;row>=0;row--)
+   if(board[row*8+column])values.push(board[row*8+column]);
+
+  while(values.length<8)values.push(normal(rand()));
+
+  for(let row=7;row>=0;row--){
+   board[row*8+column]=values[7-row];
+   falling.push(row*8+column);
+  }
+ }
+ return falling;
+}
+
+function countCollected(cells,task){
+ if(task.type==="collect"||task.type==="collectIce")
+  collected+=cells.filter(i=>board[i]?.type===task.piece).length;
+}
+
+function checkWin(){
+ const task=LEVELS[level-1],frozen=iceLeft();
+ return task.type==="score"?score>=task.goal:
+  task.type==="collect"?collected>=task.goal:
+  task.type==="ice"?frozen===0:
+  task.type==="scoreIce"?score>=task.goal&&frozen===0:
+  collected>=task.goal&&frozen===0;
+}
+
+B.onpointerup=event=>{
+ if(!drag||busy||ended||activeTool)return;
+
+ let {index:first,x,y}=drag;
+ drag=null;
+
+ const dx=event.clientX-x,dy=event.clientY-y;
+ let second=first;
+
+ if(Math.max(Math.abs(dx),Math.abs(dy))>15)
+  second+=Math.abs(dx)>Math.abs(dy)?(dx>0?1:-1):(dy>0?8:-8);
+ else{
+  if(selected===null){selected=first;render();return}
+  second=first;first=selected;selected=null;
+ }
+
+ if(second<0||second>=64||!adjacent(first,second)){
+  render();return;
+ }
+
+ makeMove(first,second);
+};
+
+B.onpointercancel=()=>{drag=null;render()};
+
+async function makeMove(first,second){
+ busy=true;swap(first,second);play("swap");render();await wait(150);
+
+ let bonus=specialSwap(first,second),found=groups();
+
+ if(!bonus&&!found.length){
+  swap(first,second);play("bad");render();
+  Q.textContent="Этот ход не создаёт комбинацию";
+  busy=false;return;
+ }
+
+ moves--;
+ let cascade=0,firstCascade=true;
+
+ do{
+  cascade++;
+  const task=LEVELS[level-1];
+  const created=!bonus?createSpecial(found,firstCascade?second:null):null;
+  const savedType=created?board[created.index].type:0;
+  let cells=bonus||[...new Set(found.flat())];
+
+  if(created)cells=cells.filter(i=>i!==created.index);
+  cells=expand(cells);
+  countCollected(cells,task);
+
+  play("match");
+  cells.forEach(i=>{
+   B.children[i]?.classList.add("clear","magic-wave");
+   if(ice[i]>0)B.children[i]?.classList.add("breaking");
+  });
+
+  await wait(450);
+  score+=cells.length*60*cascade;
+
+  cells.forEach(i=>{
+   if(ice[i]>0)ice[i]--;
+   board[i]=null;
+  });
+
+  if(created)board[created.index]={type:savedType,special:created.special};
+
+  render(fillBoard());
+  updateGoal();
+  await wait(430);
+
+  bonus=null;found=groups();firstCascade=false;
+ }while(found.length);
+
+ if(!possible()){createBoard();Q.textContent="Артефакты перемешаны"}
+
+ busy=false;render();updateGoal();
+
+ if(checkWin())finish(true);
+ else if(moves<=0)finish(false);
+}
+function getState(){
+ let s={};
+
+ try{
+  s=JSON.parse(localStorage.getItem("magicCity")||"{}");
+ }catch(e){
+  s={};
+ }
+
+ const num=value=>{
+  const n=Number(value);
+  return Number.isFinite(n)?Math.max(0,Math.floor(n)):0;
+ };
+
+ s.done=Array.isArray(s.done)?s.done:[];
+ s.best=s.best||{};
+ s.claimed=Array.isArray(s.claimed)?s.claimed:[];
+ s.achievements=Array.isArray(s.achievements)
+ ?s.achievements
+ :[];
+
+ s.open=Math.min(10,Math.max(1,num(s.open)||1));
+ s.stars=num(s.stars);
+ s.sparks=num(s.sparks);
+ s.restored=Math.min(10,num(s.restored));
+ s.coins=num(s.coins);
+
+ const inventory=s.inventory||{};
+
+ s.inventory={
+  hammer:num(inventory.hammer),
+  bomb:num(inventory.bomb),
+  rainbow:num(inventory.rainbow),
+  extraMoves:num(inventory.extraMoves)
+ };
+
+ s.daily=typeof s.daily==="string"?s.daily:"";
+
+ return s;
+}
+
+const saveState=s=>localStorage.setItem("magicCity",JSON.stringify(s));
+
+function reward(){
+ const s=getState(),earned=moves>=10?3:moves>=5?2:1;
+ const old=s.best[level]||0,first=!s.done.includes(level);
+ if(earned>old){s.stars+=earned-old;s.best[level]=earned}
+ if(first){s.done.push(level);s.sparks++;s.coins+=100}
+ s.open=Math.min(10,Math.max(s.open,level+1));
+ saveState(s);
+ return{earned,first};
+}
+
+const STAR_REWARDS=[
+ {stars:5,type:"hammer",amount:2,title:"Два молота"},
+ {stars:10,type:"rainbow",amount:1,title:"Радужная сфера"},
+ {stars:15,type:"extraMoves",amount:1,title:"+5 ходов"},
+ {stars:20,type:"bomb",amount:3,title:"Три бомбы"},
+ {stars:25,bundle:true,title:"Набор усилителей"},
+ {stars:30,coins:1000,title:"Финальный сундук"}
+];
+
+function claimReward(i){
+ const s=getState(),r=STAR_REWARDS[i];
+ if(!r||s.stars<r.stars||s.claimed.includes(i))return;
+ if(r.type)s.inventory[r.type]+=r.amount;
+ if(r.bundle){
+  s.inventory.hammer+=2;
+  s.inventory.bomb+=2;
+  s.inventory.rainbow++;
+  s.inventory.extraMoves++;
+ }
+ if(r.coins)s.coins+=r.coins;
+ s.claimed.push(i);
+ saveState(s);
+ showStarChest();
+}
+
+function finish(win){
+ if($("#result"))return;
+
+ ended=true;
+
+ if(!win){
+  document.body.insertAdjacentHTML("beforeend",`
+   <div class="overlay" id="result">
+    <div class="card">
+     <h2>Ходы закончились</h2>
+     <p>${Q.textContent}</p>
+     <button class="action" id="again">Повторить</button>
+    </div>
+   </div>`);
+
+  $("#again").onclick=()=>{
+   $("#result").remove();
+   start();
+  };
+  return;
+ }
+
+ const data=reward();
+ const task=LEVELS[level-1];
+
+ document.body.insertAdjacentHTML("beforeend",`
+  <div class="overlay" id="result">
+   <div class="card">
+    <div style="font-size:42px">🏰✨</div>
+    <h2>${level===10?"Королевство спасено!":"Уровень пройден!"}</h2>
+    <div style="font-size:38px;color:#ffe66f">
+     ${"★".repeat(data.earned)}${"☆".repeat(3-data.earned)}
+    </div>
+    <p>${task.restore||"Город получил новую порцию магии."}</p>
+    <div class="actions">
+     <button class="action" id="openCity">Восстановить город</button>
+     <button class="action" id="resultMap">На карту</button>
+    </div>
+   </div>
+  </div>`);
+
+ $("#openCity").onclick=()=>{
+  $("#result").remove();
+  showCity();
+ };
+
+ $("#resultMap").onclick=()=>{
+  $("#result").remove();
+  showMap();
+ };
+}
+
+function showStarChest(){
+ const s=getState();
+ $("#starChest")?.remove();
+
+ const list=STAR_REWARDS.map((r,i)=>{
+  const got=s.claimed.includes(i),ready=s.stars>=r.stars;
+  return `<div class="goal-line">
+   <span style="flex:1">★ ${r.stars} — ${r.title}</span>
+   ${got?"✓":`<button class="action claim" data-i="${i}"
+   ${ready?"":"disabled"}>Получить</button>`}
+  </div>`;
+ }).join("");
+
+ document.body.insertAdjacentHTML("beforeend",`
+  <div class="overlay" id="starChest"><div class="card">
+   <h2>Сундук звёзд</h2>
+   <p>★ ${s.stars}/30</p>
+   <div class="goal-list">${list}</div>
+   <button class="action" id="closeChest">Закрыть</button>
+  </div></div>`);
+
+ $("#closeChest").onclick=()=>$("#starChest").remove();
+
+ document.querySelectorAll(".claim").forEach(button=>{
+  button.onclick=()=>{
+   $("#starChest").remove();
+   claimReward(+button.dataset.i);
+  };
+ });
+}
+function showInventory(){
+ const s=getState();
+ document.body.insertAdjacentHTML("beforeend",`
+ <div class="overlay" id="inventory"><div class="card">
+ <h2>Волшебная сумка</h2><div class="goal-list">
+ <div class="goal-line">🔨 Молот <b>×${s.inventory.hammer}</b></div>
+ <div class="goal-line">✹ Бомба <b>×${s.inventory.bomb}</b></div>
+ <div class="goal-line">🌈 Радуга <b>×${s.inventory.rainbow}</b></div>
+ <div class="goal-line">＋5 ходов <b>×${s.inventory.extraMoves}</b></div>
+ </div><p>🪙 ${s.coins}</p>
+ <button class="action" id="closeInventory">Закрыть</button>
+ </div></div>`);
+ $("#closeInventory").onclick=()=>$("#inventory").remove();
+}
+
+function showDaily(){
+ const s=getState();
+ // Ежедневный бонус обновляется по местной дате, а не по UTC.
+ const now=new Date();
+ const today=[
+  now.getFullYear(),
+  String(now.getMonth()+1).padStart(2,"0"),
+  String(now.getDate()).padStart(2,"0")
+ ].join("-");
+ const received=s.daily!==today;
+ if(received){
+  s.daily=today;s.coins+=100;s.inventory.hammer++;saveState(s);
+ }
+ document.body.insertAdjacentHTML("beforeend",`
+ <div class="overlay" id="daily"><div class="card">
+ <h2>Ежедневная награда</h2>
+ <p>${received?"Получено: 🪙100 и 🔨1":"Награда уже получена"}</p>
+ <button class="action" id="closeDaily">Закрыть</button>
+ </div></div>`);
+ $("#closeDaily").onclick=()=>$("#daily").remove();
+}
+function createCityParticles(amount){
+ const city=document.querySelector("#city");
+ if(!city)return;
+
+ city.querySelectorAll(".city-particle").forEach(p=>p.remove());
+
+ for(let i=0;i<amount;i++){
+  const particle=document.createElement("i");
+
+  particle.className="city-particle";
+  particle.style.left=`${5+Math.random()*90}%`;
+  particle.style.top=`${25+Math.random()*65}%`;
+  particle.style.animationDuration=`${3+Math.random()*4}s`;
+  particle.style.animationDelay=`${Math.random()*3}s`;
+  particle.style.transform=`scale(${.5+Math.random()})`;
+
+  city.append(particle);
+ }
+}
+
+function showCity(){
+checkAchievements();
+ const s=getState(),stage=Math.min(s.restored,10);
+ $("#city")?.remove();$("#map")?.remove();
+ const points=CITY.slice(1).map((item,i)=>{
+  const n=i+1,done=n<=stage,next=n===stage+1;
+  return `<button class="restore-point ${done?"done":next?"":"locked"}"
+  style="left:${item[2]}%;top:${item[3]}%"
+  onclick="askRestore(${n})">
+  <span>${done?"Готово":next?"✦1":"🔒"}</span></button>`;
+ }).join("");
+ document.body.insertAdjacentHTML("beforeend",`
+ <div class="city-screen" id="city"
+ style="background-image:url('${CITY[stage][0]}')">
+ <div class="city-title">Восстановление города</div>
+ <div class="city-stars">
+ ✦ Искры: ${s.sparks}
+</div>
+
+<div class="city-progress">
+ <div>Восстановлено: ${stage} из ${CITY.length-1}</div>
+ <div class="city-progress-line">
+  <div
+   class="city-progress-fill"
+   style="width:${stage/(CITY.length-1)*100}%">
+  </div>
+ </div>
+</div>
+
+<button class="action city-back" id="cityBack">
+ Карта
+</button>
+
+ ${points}</div>`);
+ createCityParticles(18);
+
+$("#cityBack").onclick=()=>{
+ $("#city").remove();
+ showMap();
+};
+
+}
+function showFinalCelebration(){
+ const state=getState();
+
+ if(!state.finalRewarded){
+  state.coins+=1000;
+  state.stars+=3;
+  state.finalRewarded=true;
+  saveState(state);
+ }
+
+ $("#finalCelebration")?.remove();
+
+ document.body.insertAdjacentHTML("beforeend",`
+  <div class="final-celebration" id="finalCelebration">
+   <div class="final-card">
+    <div style="font-size:64px">🏰✨</div>
+
+    <h2>Волшебный город спасён!</h2>
+
+    <p>
+     Все уголки города восстановлены.
+     Магия снова вернулась в каждый дом!
+    </p>
+
+    <div class="final-reward">
+     Награда:<br>
+     🪙 1000 монет<br>
+     ⭐ 3 звезды
+    </div>
+
+    <button class="action" id="finalClose" type="button">
+     Продолжить
+    </button>
+   </div>
+  </div>
+ `);
+
+ $("#finalClose").onclick=()=>{
+  $("#finalCelebration")?.remove();
+  showCity();
+ };
+}
+
+function askRestore(n){
+ const state=getState();
+ const item=CITY[n];
+
+ const restored=Number(state.restored)||0;
+ const sparks=Number(state.sparks)||0;
+
+ const alreadyRestored=n<=restored;
+ const nextObject=n===restored+1;
+ const ready=!alreadyRestored&&nextObject&&sparks>0;
+
+ let title="";
+ let text="";
+ let icon="✨";
+
+ if(alreadyRestored){
+  title="Локация восстановлена";
+  text=CITY_STORIES[n]||
+   "Это место снова наполнено волшебством.";
+  icon="🏰";
+ }else if(!nextObject){
+  title="Локация пока закрыта";
+  text="Сначала восстановите предыдущий объект.";
+  icon="🔒";
+ }else if(sparks<1){
+  title=item[1];
+  text="Нужна ✦ 1 искра восстановления.";
+  icon="✦";
+ }else{
+  title=item[1];
+  text="Объект готов к восстановлению.";
+  icon="✨";
+ }
+
+ $("#restoreDialog")?.remove();
+
+ document.body.insertAdjacentHTML("beforeend",`
+  <div class="restore-dialog" id="restoreDialog">
+   <div class="card">
+    <div style="font-size:52px">${icon}</div>
+
+    <h2>${alreadyRestored?"✨ "+item[1]:title}</h2>
+
+    <p>${text}</p>
+
+    <p>
+     Доступно искр:
+     <b>✦ ${sparks}</b>
+    </p>
+
+    <div class="actions">
+     <button class="action" id="restoreClose" type="button">
+      Закрыть
+     </button>
+
+     ${
+      ready
+       ?`<button class="action" id="restoreOk" type="button">
+          Восстановить
+        </button>`
+       :""
+     }
+    </div>
+   </div>
+  </div>
+ `);
+
+ $("#restoreClose").onclick=()=>{
+  $("#restoreDialog")?.remove();
+ };
+
+ if(!ready)return;
+
+ $("#restoreOk").onclick=()=>{
+  const current=getState();
+
+  current.sparks=Number(current.sparks)||0;
+  current.restored=Number(current.restored)||0;
+
+  if(
+   current.sparks<1||
+   n!==current.restored+1
+  ){
+   $("#restoreDialog")?.remove();
+   showCity();
+   return;
+  }
+
+  current.sparks--;
+  current.restored=n;
+  play("restore");
+
+  saveState(current);
+  $("#restoreDialog")?.remove();
+
+  const city=document.querySelector("#city");
+
+  if(city){
+   city.style.backgroundImage=`url('${item[0]}')`;
+  }
+
+  document.body.insertAdjacentHTML(
+   "beforeend",
+   `
+   <div class="restore-flash"></div>
+
+   <div class="restore-success">
+    <div class="restore-success-card">
+     <div class="restore-success-icon">✨</div>
+     <h2>${item[1]} восстановлен!</h2>
+     <p>${CITY_STORIES[n]||
+      "Город становится светлее и возвращает свою магию."}</p>
+    </div>
+   </div>
+   `
+  );
+
+ setTimeout(()=>{
+ document.querySelector(".restore-flash")?.remove();
+ document.querySelector(".restore-success")?.remove();
+
+ if(n===CITY.length-1){
+  showFinalCelebration();
+ }else{
+  showCity();
+ }
+},5500);
+ };
+}
+function missionText(t){
+ if(t.type==="score")return`Набери ${t.goal} очков`;
+ if(t.type==="collect")return`Собери ${t.goal} артефактов`;
+ if(t.type==="ice")return"Убери весь лёд";
+ if(t.type==="scoreIce")return`Набери ${t.goal} очков и убери лёд`;
+ return`Собери ${t.goal} артефактов и убери лёд`;
+}
+
+function showMission(n){
+ level=n;
+
+ const task=LEVELS[n-1];
+
+ $("#map")?.remove();
+ $("#mission")?.remove();
+
+ document.body.insertAdjacentHTML("beforeend",`
+  <div class="overlay" id="mission">
+   <div class="card">
+    <div style="font-size:42px">🧚‍♀️</div>
+    <h2>Уровень ${n}</h2>
+    <p><b>${task.name}</b></p>
+    <p style="font-style:italic">
+     «${task.story||"Помоги Волшебному городу вернуть сияние."}»
+    </p>
+    <p>${missionText(task)}</p>
+    <p>Ходы: <b>${task.moves}</b></p>
+
+    <div class="actions">
+     <button class="action" id="missionMap">Карта</button>
+     <button class="action" id="missionPlay">Играть</button>
+    </div>
+   </div>
+  </div>`);
+
+ $("#missionMap").onclick=()=>{
+  $("#mission").remove();
+  showMap();
+ };
+
+ $("#missionPlay").onclick=()=>{
+  $("#mission").remove();
+  start();
+ };
+}
+function showCityBook(){
+ const state=getState();
+ const total=CITY.length-1;
+ const restored=Number(state.restored)||0;
+
+ const list=CITY.slice(1).map((item,index)=>{
+  const number=index+1;
+  const done=number<=restored;
+
+  return `
+   <div class="goal-line">
+    <div class="goal-symbol">${done?"✅":"🔒"}</div>
+    <div>
+     <b>${item[1]}</b>
+     <br>
+     <small>
+      ${
+       done
+        ?(CITY_STORIES[number]||"Это место снова наполнено магией.")
+        :"Сначала восстановите предыдущие локации."
+      }
+     </small>
+    </div>
+   </div>
+  `;
+ }).join("");
+
+ document.body.insertAdjacentHTML("beforeend",`
+  <div class="overlay" id="cityBook">
+   <div class="card">
+    <h2>📖 Книга города</h2>
+    <p>Восстановлено: <b>${restored} из ${total}</b></p>
+
+    <div class="goal-list">
+     ${list}
+    </div>
+
+    <button class="action" id="closeCityBook" type="button">
+     Закрыть
+    </button>
+   </div>
+  </div>
+ `);
+
+ $("#closeCityBook").onclick=()=>{
+  $("#cityBook")?.remove();
+ };
+}
+const ACHIEVEMENTS=[
+ {
+  id:"first",
+  icon:"🌱",
+  title:"Первый шаг",
+  text:"Восстановить первую локацию"
+ },
+ {
+  id:"half",
+  icon:"🏗️",
+  title:"Строитель города",
+  text:"Восстановить 5 локаций"
+ },
+ {
+  id:"stars",
+  icon:"⭐",
+  title:"Звёздный герой",
+  text:"Получить 10 звёзд"
+ },
+ {
+  id:"complete",
+  icon:"🏰",
+  title:"Спаситель города",
+  text:"Восстановить все локации"
+ }
+];
+
+function checkAchievements(){
+ const state=getState();
+ const restored=Number(state.restored)||0;
+ const stars=Number(state.stars)||0;
+
+ const conditions={
+  first:restored>=1,
+  half:restored>=5,
+  stars:stars>=10,
+  complete:restored>=CITY.length-1
+ };
+
+ let changed=false;
+
+ ACHIEVEMENTS.forEach(item=>{
+  if(conditions[item.id]&&!state.achievements.includes(item.id)){
+   state.achievements.push(item.id);
+  play("achievement");
+ changed=true;
+  }
+ });
+
+ if(changed)saveState(state);
+}
+
+function showAchievements(){
+ checkAchievements();
+
+ const state=getState();
+play("win");
+
+
+ const list=ACHIEVEMENTS.map(item=>{
+  const unlocked=state.achievements.includes(item.id);
+
+  return`
+   <div class="goal-line ${
+    unlocked
+     ?"achievement-unlocked"
+     :"achievement-locked"
+   }">
+    <div class="goal-symbol">
+     ${unlocked?item.icon:"🔒"}
+    </div>
+
+    <div>
+     <div class="achievement-title">
+      ${item.title}
+     </div>
+     <div class="achievement-text">
+      ${item.text}
+     </div>
+    </div>
+   </div>
+  `;
+ }).join("");
+
+ $("#achievements")?.remove();
+
+ document.body.insertAdjacentHTML("beforeend",`
+  <div class="overlay" id="achievements">
+   <div class="card">
+    <h2>🏆 Достижения</h2>
+    <p>
+     Открыто:
+     <b>${state.achievements.length}/${ACHIEVEMENTS.length}</b>
+    </p>
+
+    <div class="goal-list">
+     ${list}
+    </div>
+
+    <button class="action" id="closeAchievements">
+     Закрыть
+    </button>
+   </div>
+  </div>
+ `);
+
+ $("#closeAchievements").onclick=()=>{
+  $("#achievements")?.remove();
+ };
+}
+
+function showMap(){
+checkAchievements();
+
+ const s=getState();
+ // Координаты центров игровых площадок на карте (в процентах от холста).
+ // Первый уровень остаётся у стартового домика, остальные стоят на каменных платформах.
+ const p=[[14.4,81.0],[27.9,86.4],[43.6,78.6],[53.9,65.3],[67.0,58.8],
+ [45.7,54.1],[33.3,50.4],[45.8,33.0],[55.8,27.9],[71.9,22.0]];
+
+ $("#map")?.remove();
+ $("#city")?.remove();
+
+ const marks=p.map((q,i)=>{
+  const n=i+1,open=n<=s.open,stars=s.best[n]||0;
+  return`<div class="marker" style="left:${q[0]}%;top:${q[1]}%">
+  <button class="node ${stars?"done":open?"current":"locked"}"
+  onclick="${open?`showMission(${n})`:`showLocked(${n})`}">
+  ${stars?"★":open?n:"🔒"}</button>
+ <span class="level-label">
+ ${LEVELS[n-1].name}<br>
+ ${"★".repeat(stars)}
+</span>
+
+  </div>`;
+ }).join("");
+
+ document.body.insertAdjacentHTML("beforeend",`
+ <div class="map" id="map"><div class="map-canvas">
+ <div class="map-title">Волшебный город</div>
+ <div class="map-toolbar">
+ <button class="map-tool" id="chest">🎁 ${s.stars}/30</button>
+ <button class="map-tool" id="bag">🎒 Сумка</button>
+ <button class="map-tool" id="cityBtn">🏰 ${s.restored}/10</button>
+ <button class="map-tool" id="shop">🪙 ${s.coins}</button>
+ <button class="map-tool" id="dailyBtn">✨ Бонус</button>
+ <button class="map-tool" id="bookBtn">📖 Книга</button>
+ <button class="map-tool" id="achievementsBtn">🏆 Достижения</button>
+ </div>${marks}</div></div>`);
+
+ $("#chest").onclick=showStarChest;
+ $("#bag").onclick=showInventory;
+ $("#cityBtn").onclick=showCity;
+ $("#shop").onclick=showShop;
+ $("#dailyBtn").onclick=showDaily;
+ $("#bookBtn").onclick=showCityBook;
+$("#achievementsBtn").onclick=showAchievements;
+}
+
+function showLocked(n){
+ document.body.insertAdjacentHTML("beforeend",`
+ <div class="overlay" id="locked"><div class="card">
+ <h2>Уровень ${n} закрыт</h2>
+ <p>Сначала пройди уровень ${n-1}.</p>
+ <button class="action" id="closeLocked">Понятно</button>
+ </div></div>`);
+ $("#closeLocked").onclick=()=>$("#locked").remove();
+}
+
+function buy(type,price){
+ const s=getState();
+ if(s.coins<price){alert("Недостаточно монет");return}
+ s.coins-=price;s.inventory[type]++;saveState(s);
+ $("#shopWindow").remove();showShop();updateBoosters();
+}
+
+function showShop(){
+ const s=getState();
+ const items=[["hammer","🔨 Молот",300],["bomb","✹ Бомба",500],
+ ["rainbow","🌈 Радуга",700],["extraMoves","＋5 ходов",400]];
+
+ document.body.insertAdjacentHTML("beforeend",`
+ <div class="overlay" id="shopWindow"><div class="card">
+ <h2>Магазин</h2><p>🪙 ${s.coins}</p><div class="goal-list">
+ ${items.map(x=>`<div class="goal-line"><span style="flex:1">${x[1]}</span>
+ <button class="action buy" data-t="${x[0]}" data-p="${x[2]}">${x[2]} 🪙</button>
+ </div>`).join("")}</div>
+ <button class="action" id="closeShop">Закрыть</button>
+ </div></div>`);
+
+ document.querySelectorAll(".buy").forEach(b=>
+  b.onclick=()=>buy(b.dataset.t,+b.dataset.p));
+ $("#closeShop").onclick=()=>$("#shopWindow").remove();
+}
+function updateBoosters(){
+ const s=getState();
+
+ $("#hammerCount").textContent=s.inventory.hammer;
+ $("#bombCount").textContent=s.inventory.bomb;
+ $("#rainbowCount").textContent=s.inventory.rainbow;
+
+ ["hammer","bomb","rainbow"].forEach(type=>{
+  const name=type[0].toUpperCase()+type.slice(1);
+  $(`#use${name}`)?.classList.toggle(
+   "active-tool",
+   activeTool===type
+  );
+ });
+}
+
+function chooseTool(type){
+ const s=getState();
+
+ if(!s.inventory[type]){
+  Q.textContent="Этот усилитель закончился";
+  return;
+ }
+
+ activeTool=activeTool===type?null:type;
+ updateBoosters();
+
+ Q.textContent=activeTool
+  ?"Нажми на нужную клетку"
+  :"Усилитель отменён";
+}
+
+async function applyTool(index){
+ if(!activeTool||busy||ended)return;
+
+ const s=getState();
+ const tool=activeTool;
+
+ if(!s.inventory[tool])return;
+
+ activeTool=null;
+ busy=true;
+
+ let cells=[];
+
+ if(tool==="hammer"){
+  cells=[index];
+ }else if(tool==="bomb"){
+  const row=index/8|0;
+  const column=index%8;
+
+  for(let dr=-1;dr<=1;dr++){
+   for(let dc=-1;dc<=1;dc++){
+    const r=row+dr;
+    const c=column+dc;
+
+    if(r>=0&&r<8&&c>=0&&c<8){
+     cells.push(r*8+c);
+    }
+   }
+  }
+ }else{
+  const type=board[index].type;
+
+  board.forEach((piece,i)=>{
+   if(piece?.type===type)cells.push(i);
+  });
+ }
+
+ cells=[...new Set(cells)];
+
+ s.inventory[tool]--;
+ saveState(s);
+
+ const task=LEVELS[level-1];
+ countCollected(cells,task);
+
+ cells.forEach(i=>{
+  B.children[i]?.classList.add("clear","magic-wave");
+ });
+
+ await wait(450);
+
+ cells.forEach(i=>{
+  if(ice[i]>0){
+   ice[i]--;
+
+   if(tool!=="hammer"){
+    board[i]=null;
+   }
+  }else{
+   board[i]=null;
+  }
+ });
+
+ score+=cells.length*60;
+
+ render(fillBoard());
+ await wait(430);
+
+ busy=false;
+ updateGoal();
+ render();
+ updateBoosters();
+
+ if(checkWin()){
+  finish(true);
+ }else{
+  Q.textContent="Усилитель использован";
+ }
+}
+
+B.addEventListener("pointerdown",event=>{
+ if(!activeTool)return;
+
+ const cell=event.target.closest(".cell");
+ if(!cell)return;
+
+ event.preventDefault();
+ event.stopImmediatePropagation();
+
+ const index=[...B.children].indexOf(cell);
+ applyTool(index);
+},true);
+
+$("#useHammer").onclick=()=>chooseTool("hammer");
+$("#useBomb").onclick=()=>chooseTool("bomb");
+$("#useRainbow").onclick=()=>chooseTool("rainbow");
+
+function showSettings(){
+ $("#settings")?.remove();
+
+ const name=localStorage.getItem("playerName")||"";
+
+ document.body.insertAdjacentHTML("beforeend",`
+  <div class="overlay" id="settings">
+   <div class="card">
+    <h2>⚙ Настройки</h2>
+
+    <p>Имя игрока</p>
+    <input class="settings-name" id="playerName"
+     value="${name}" placeholder="Введите имя">
+
+    <div class="sound-row">
+     <label>Музыка: <span id="musicValue">${Math.round(musicVolume*100)}%</span></label>
+     <input id="musicRange" type="range" min="0" max="1"
+      step=".01" value="${musicVolume}">
+    </div>
+
+    <div class="sound-row">
+     <label>Звуки: <span id="effectsValue">${Math.round(effectsVolume*100)}%</span></label>
+     <input id="effectsRange" type="range" min="0" max="1"
+      step=".01" value="${effectsVolume}">
+    </div>
+
+    <button class="action" id="musicSwitch">
+     ${musicOn?"🔊 Музыка включена":"🔇 Музыка выключена"}
+    </button>
+
+    <div class="actions">
+     <button class="action" id="saveSettings">Сохранить</button>
+     <button class="action" id="closeSettings">Закрыть</button>
+    </div>
+   </div>
+  </div>
+ `);
+
+ $("#musicRange").oninput=event=>{
+  musicVolume=Number(event.target.value);
+  MUSIC.volume=musicVolume;
+  $("#musicValue").textContent=Math.round(musicVolume*100)+"%";
+ };
+
+ $("#effectsRange").oninput=event=>{
+  effectsVolume=Number(event.target.value);
+  $("#effectsValue").textContent=Math.round(effectsVolume*100)+"%";
+ };
+
+ $("#musicSwitch").onclick=()=>{
+  musicOn=!musicOn;
+  localStorage.setItem("musicOn",musicOn?"on":"off");
+
+  if(musicOn){
+   startMusic();
+  }else{
+   MUSIC.pause();
+  }
+
+  $("#musicSwitch").textContent=
+   musicOn?"🔊 Музыка включена":"🔇 Музыка выключена";
+ };
+
+ $("#saveSettings").onclick=()=>{
+  localStorage.setItem("playerName",$("#playerName").value.trim());
+  localStorage.setItem("musicVolume",musicVolume);
+  localStorage.setItem("effectsVolume",effectsVolume);
+  $("#settings").remove();
+ };
+
+ $("#closeSettings").onclick=()=>{
+ $("#settings").remove();
+};
+
+}
+
+function showMainMenu(){
+ $("#mainMenu")?.remove();
+
+ document.body.insertAdjacentHTML("beforeend",`
+  <div class="main-menu" id="mainMenu">
+   <div class="main-menu-content">
+    <button class="menu-hotspot menu-main" id="menuPlay">Играть</button>
+    <button class="menu-hotspot menu-map" id="menuMap">Карта</button>
+    <button class="menu-hotspot menu-city" id="menuCity">Город</button>
+    <button class="menu-hotspot menu-chest" id="menuChest">Сундук</button>
+    <button class="menu-hotspot menu-bag" id="menuBag">Сумка</button>
+    <button class="menu-hotspot menu-shop" id="menuShop">Магазин</button>
+    <button class="menu-hotspot menu-daily" id="menuDaily">Награда</button>
+    <button class="menu-hotspot menu-sound" id="menuSound">Звук</button>
+   </div>
+  </div>`);
+
+ const close=()=>$("#mainMenu")?.remove();
+
+ $("#menuPlay").onclick=()=>{
+  level=Math.min(10,getState().open);
+  close();
+  start();
+ };
+
+ $("#menuMap").onclick=()=>{close();showMap()};
+ $("#menuCity").onclick=()=>{close();showCity()};
+ $("#menuChest").onclick=()=>{showStarChest()};
+$("#menuBag").onclick=()=>{showInventory()};
+$("#menuShop").onclick=()=>{showShop()};
+$("#menuDaily").onclick=()=>{showDaily()};
+
+ $("#menuSound").onclick=()=>{
+ showSettings();
+};
+
+
+}
+function toggleGameSound(){
+ soundOn=!soundOn;
+
+ localStorage.setItem(
+  "magicSound",
+  soundOn?"on":"off"
+ );
+
+ const icon=soundOn?"🔊":"🔇";
+
+ $("#soundToggle").textContent=icon;
+
+ if($("#menuSound")){
+  $("#menuSound").textContent=icon;
+ }
+
+ if(!soundOn){
+  musicMuted=true;
+  MUSIC.pause();
+  MUSIC.currentTime=0;
+ }else{
+  musicMuted=false;
+  startMusic();
+
+  const audio=new Audio("button.mp3");
+  audio.volume=.45;
+  audio.play().catch(()=>{});
+ }
+}
+
+$("#restart").onclick=()=>{
+ activeTool=null;
+ start();
+};
+
+$("#mapNow").onclick=showMap;
+
+$("#hint").onclick=()=>{
+ const move=possible();
+
+ if(!move){
+  createBoard();
+  render();
+  Q.textContent="Артефакты перемешаны";
+  return;
+ }
+
+ B.children[move[0]]?.classList.add("selected");
+ B.children[move[1]]?.classList.add("selected");
+ setTimeout(()=>render(),1500);
+};
+
+$("#soundToggle").textContent=soundOn?"🔊":"🔇";
+$("#soundToggle").onclick=toggleGameSound;
+
+const test=document.createElement("div");
+test.className="test-panel";
+test.innerHTML=`
+ <button class="action" id="testWin">Победа</button>
+ <button class="action" id="testMap">Карта</button>
+ <button class="action" id="testItems">+ усилители</button>
+ <button class="action" id="testMoney">+ монеты</button>
+ <button class="action" id="testReset">Сброс</button>`;
+
+document.body.append(test);
+
+$("#testToggle").onclick=()=>test.classList.toggle("show");
+$("#testWin").onclick=()=>finish(true);
+$("#testMap").onclick=showMap;
+
+$("#testItems").onclick=()=>{
+ const state=getState();
+ state.inventory.hammer+=5;
+ state.inventory.bomb+=5;
+ state.inventory.rainbow+=5;
+ saveState(state);
+ updateBoosters();
+};
+
+$("#testMoney").onclick=()=>{
+ const state=getState();
+ state.coins+=5000;
+ saveState(state);
+};
+
+$("#testReset").onclick=()=>{
+ localStorage.removeItem("magicCity");
+ location.reload();
+};
+
+const audioButton=document.createElement("button");
+audioButton.className="audio-float";
+audioButton.textContent="🔊";
+audioButton.title="Настройки звука";
+audioButton.onclick=showSettings;
+document.body.append(audioButton);
+
+$("#soundToggle").onclick=showSettings;
+$("#testToggle").onclick=showSettings;
+
+showMainMenu();
+updateBoosters();
+
+
+</script>
+</body>
+</html>
